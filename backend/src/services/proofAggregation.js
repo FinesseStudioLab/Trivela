@@ -36,6 +36,7 @@
  */
 
 import { createHash, randomBytes } from 'node:crypto';
+import { log } from '../middleware/logger.js';
 
 // Constants
 const AGGREGATION_BATCH_SIZE = 8; // Power of 2 for Merkle tree
@@ -292,13 +293,13 @@ export class BatchClaimProcessor {
   async processBatch(claims) {
     const proofs = claims.map((claim) => claim.proof || new Proof());
 
-    console.log(`Aggregating ${claims.length} proofs...`);
+    log.info({ claimCount: claims.length }, 'Aggregating proofs');
 
     const startTime = Date.now();
     const aggregatedRoot = await this.aggregator.aggregate(proofs);
     const aggregationTime = Date.now() - startTime;
 
-    console.log('Verifying aggregated proof...');
+    log.info({ aggregationMs: aggregationTime }, 'Verifying aggregated proof');
     const verifyStart = Date.now();
     const isValid = await this.aggregator.verifyAggregated(aggregatedRoot);
     const verifyTime = Date.now() - verifyStart;
