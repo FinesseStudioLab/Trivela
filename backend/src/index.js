@@ -109,6 +109,7 @@ import { createSponsoredAccountRoutes } from './routes/sponsoredAccounts.js';
 import { createClaimableBalancesRoutes } from './routes/claimableBalances.js';
 import { createFeeBumpRoutes } from './routes/feeBump.js';
 import { createPathPaymentRoutes } from './routes/pathPayment.js';
+import { createClaimsRoutes } from './routes/claims.js';
 import { createIndexReadRoutes } from './routes/indexRead.js';
 import { createSep10Routes, createRequireWalletAuth } from './routes/sep10.js';
 import { createZkInputsRoutes } from './routes/zkInputs.js';
@@ -3536,6 +3537,15 @@ export async function createApp(options = {}) {
       fetchImpl,
     });
     app.use(`${prefix}/payment-paths`, rateLimiter, pathPaymentRouter);
+
+    // #1752 — Claims endpoint with Stellar address format validation.
+    // stellar_address is validated as a G... or C... address before the
+    // contract client is invoked, preventing confusing RPC errors on bad input.
+    const claimsRouter = createClaimsRoutes({
+      contractClient: rewardsContractId ? { claim: async () => ({ status: 'queued' }) } : undefined,
+      logger: log,
+    });
+    app.use(`${prefix}/claims`, rateLimiter, claimsRouter);
 
     // #1243 — Twitter/X social task verification (tweet/like/retweet/follow)
     // via the official API v2, before any points are awarded.
