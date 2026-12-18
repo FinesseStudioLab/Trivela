@@ -2427,3 +2427,68 @@ fn test_multi_token_reward_pool_add_and_supported_assets() {
     assert_eq!(client.get_participant_reward_balance(&alice, &usdc), 500);
     assert_eq!(client.get_reward_pool_balance(&xlm), 0);
 }
+
+// ── issue #1470: emergency pause mechanism ───────────────────────────────────
+
+#[test]
+fn test_pause_unpause_round_trip() {
+    let env = Env::default();
+    let contract_id = env.register_contract(None, RewardsContract);
+    let client = RewardsContractClient::new(&env, &contract_id);
+    let admin = Address::generate(&env);
+    let user = Address::generate(&env);
+    client.initialize(&admin, &symbol_short!("Trivela"), &symbol_short!("TVL"));
+    env.mock_all_auths();
+
+    // Contract starts unpaused; credit and claim succeed.
+    client.credit(&admin, &user, &50);
+    assert_eq!(client.balance(&user), 50);
+
+    // Pause — all state-mutating paths return ContractPaused.
+    client.set_paused(&admin, &0, &true, &Vec::new(&env));
+    assert!(client.is_paused());
+    assert_eq!(
+        client.try_credit(&admin, &user, &10),
+        Err(Ok(Error::ContractPaused))
+    );
+    assert_eq!(
+        client.try_claim(&user, &1),
+        Err(Ok(Error::ContractPaused))
+    );
+
+    // Unpause — operations resume; balance is unchanged from the paused period.
+    client.set_paused(&admin, &1, &false, &Vec::new(&env));
+    assert!(!client.is_paused());
+    client.credit(&admin, &user, &10);
+    assert_eq!(client.balance(&user), 60);
+}
+
+#[test]
+fn test_per_class_pause_credit_independent_of_claim() {
+    let env = Env::default();
+    let contract_id = env.register_contract(None, RewardsContract);
+    let client = RewardsContractClient::new(&env, &contract_id);
+    let admin = Address::generate(&env);
+    let user = Address::generate(&env);
+    client.initialize(&admin, &symbol_short!("Trivela"), &symbol_short!("TVL"));
+    env.mock_all_auths();
+
+    // Pre-fund balance so claim has something to draw from.
+    client.credit(&admin, &user, &100);
+
+    // Pause the credit class only.
+    client.set_paused_credit(&admin, &true);
+
+    // Credit is blocked; claim is still allowed.
+    assert_eq!(
+        client.try_credit(&admin, &user, &10),
+        Err(Ok(Error::ContractPaused))
+    );
+    client.claim(&user, &5);
+    assert_eq!(client.balance(&user), 95);
+
+    // Unpause credit; both paths work again.
+    client.set_paused_credit(&admin, &false);
+    client.credit(&admin, &user, &20);
+    assert_eq!(client.balance(&user), 115);
+}
