@@ -6,10 +6,11 @@ import { runWithRequestId } from '../lib/requestContext.js';
  * correlation context (#925). Must be mounted immediately after `requestId`
  * (which sets `res.locals.requestId`) and before anything that logs.
  *
- * @param {import('express').Request} _req
+ * @param {import('express').Request} req
  * @param {import('express').Response} res
  * @param {import('express').NextFunction} next
  */
-export function requestContextMiddleware(_req, res, next) {
-  runWithRequestId(res.locals.requestId, next);
+export function requestContextMiddleware(req, res, next) {
+  const userId = req.user?.id ?? req.user?.sub ?? null;
+  runWithRequestId(res.locals.requestId, userId, next);
 }
