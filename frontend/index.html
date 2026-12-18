@@ -4,6 +4,40 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#071018" />
+    <!--
+      Content-Security-Policy (#1745)
+      Exceptions documented below:
+      - script-src 'unsafe-inline': required for the inline theme-detection
+        script that runs before first paint to prevent a flash of wrong theme.
+        A nonce-based approach would be preferred but requires server-side
+        rendering support; this is acceptable for a static SPA.
+      - script-src https://cdn.jsdelivr.net: required for the Freighter wallet
+        API bundle loaded from cdn.jsdelivr.net.
+      - connect-src https://soroban-testnet.stellar.org https://horizon-testnet.stellar.org
+                    https://soroban-mainnet.stellar.org  https://horizon.stellar.org:
+        Stellar Soroban RPC and Horizon endpoints used in src/config.js.
+      - font-src https://fonts.gstatic.com: Google Fonts stylesheet fonts.
+      - style-src https://fonts.googleapis.com: Google Fonts CSS.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="
+        default-src 'self';
+        script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net;
+        style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+        font-src 'self' https://fonts.gstatic.com;
+        connect-src 'self'
+          https://soroban-testnet.stellar.org
+          https://horizon-testnet.stellar.org
+          https://soroban-mainnet.stellar.org
+          https://horizon.stellar.org;
+        img-src 'self' data:;
+        object-src 'none';
+        base-uri 'self';
+        form-action 'self';
+        frame-ancestors 'none';
+      "
+    />
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>Trivela — Stellar Campaign & Rewards</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
