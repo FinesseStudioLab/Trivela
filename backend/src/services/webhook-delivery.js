@@ -11,6 +11,7 @@
 
 const crypto = require('crypto');
 const axios = require('axios');
+const { log } = require('../middleware/logger.js');
 
 class WebhookDeliveryService {
   constructor(options = {}) {
@@ -136,12 +137,13 @@ class WebhookDeliveryService {
         attempt++;
 
         // Log failed attempt
-        console.warn(`Webhook delivery attempt ${attempt} failed for ${url}:`, {
+        log.warn({
+          url,
           error: error.message,
           statusCode: error.response?.status,
           attempt,
-          maxRetries: this.maxRetries
-        });
+          maxRetries: this.maxRetries,
+        }, 'Webhook delivery attempt failed');
 
         // If we haven't exceeded retries, wait and try again
         if (attempt <= this.maxRetries) {

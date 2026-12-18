@@ -1,6 +1,6 @@
 // @ts-check
 import pino from 'pino';
-import { getRequestId } from '../lib/requestContext.js';
+import { getRequestId, getUserId } from '../lib/requestContext.js';
 
 // Field paths redacted from every log line regardless of call site (#925 —
 // no secret leakage). Covers the common ways a raw credential could end up
@@ -31,7 +31,11 @@ export const pinoOptions = {
   // — no call site needs to remember to pass it.
   mixin() {
     const requestId = getRequestId();
-    return requestId ? { requestId } : {};
+    const userId = getUserId();
+    return {
+      ...(requestId ? { requestId } : {}),
+      ...(userId ? { userId } : {}),
+    };
   },
   redact: { paths: REDACT_PATHS, censor: '[REDACTED]' },
 };
@@ -53,12 +57,14 @@ export default function requestLogger(req, res, next) {
     // Read directly off res.locals rather than relying on the requestContext
     // mixin (#925) — this is the single most load-bearing log line in the
     // app, so it stays correct even if middleware ordering ever changes.
+    const userId = req.user?.id ?? req.user?.sub ?? res.locals.userId ?? null;
     log.info({
       requestId: res.locals.requestId,
+      ...(userId ? { userId } : {}),
       method: req.method,
       path: req.path,
       status: res.statusCode,
-      duration_ms: Date.now() - start,
+      latencyMs: Date.now() - start,
     });
   });
 
