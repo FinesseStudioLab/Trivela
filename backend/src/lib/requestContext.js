@@ -29,6 +29,13 @@ export function getRequestId() {
 }
 
 /**
+ * @returns {string | null}
+ */
+export function getUserId() {
+  return asyncLocalStorage.getStore()?.userId ?? null;
+}
+
+/**
  * Run `fn` inside a context carrying `requestId`. Used both to seed the
  * per-HTTP-request scope and to propagate a request's ID into background
  * job execution (or mint a new one for jobs with no originating request,
@@ -38,9 +45,16 @@ export function getRequestId() {
  *
  * @template T
  * @param {string | null | undefined} requestId
+ * @param {string | null | undefined} userId
  * @param {() => T} fn
  * @returns {T}
  */
-export function runWithRequestId(requestId, fn) {
-  return asyncLocalStorage.run({ requestId: requestId || randomUUID() }, fn);
+export function runWithRequestId(requestId, userId, fn) {
+  // Support old two-argument call signature (requestId, fn) for backwards
+  // compatibility with job runners that don't pass userId.
+  if (typeof userId === 'function') {
+    fn = userId;
+    userId = null;
+  }
+  return asyncLocalStorage.run({ requestId: requestId || randomUUID(), userId: userId ?? null }, fn);
 }
